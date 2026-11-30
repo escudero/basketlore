@@ -164,7 +164,7 @@ def illusion(rules):
     ax.set_xticks([0.25, 0.5, 1, 2, 4, 8, 16], ["0.25", "0.5", "1", "2", "4", "8", "16"])
     pl, ad = (rules.lift > 1).mean(), (rules.adjusted_lift > 1).mean()
     ax.legend(frameon=False, fontsize=9, labelcolor=INK,
-              labels=[f"plain lift: {pl:.0%} above 1", f"size-adjusted: {ad:.0%} above 1"])
+              labels=[f"plain lift: {pl:.1%} above 1", f"size-adjusted: {ad:.0%} above 1"])
     ax.set_xlabel("lift of each rule (log scale); 1 = chance", color=INK2, fontsize=9)
     ax.set_ylabel("rules", color=INK2, fontsize=9)
     style(ax, "y")
