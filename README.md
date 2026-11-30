@@ -21,7 +21,7 @@ Every data course tells it: a store found that people who buy diapers also buy b
 - ❌ **Two textbook measures mislead.** Ranked by **confidence**, only **16%** of the top 50 held; with no minimum count, lift picks flukes: of the top 50 pairs seen in at least 2 baskets, **42%** held.
 - ❌ **The plain lift says everything is related:** 99.8% of the 337,890 rules have lift above 1, because a big weekly shop holds a bit of everything.
 
-**Words used here:** a **basket** is one trip to the store (or one Instacart order), seen as the set of product **categories** in it (beer, diapers, cat food...). A **rule** "A → B" says that baskets with A tend to have B. **Support** is the share of baskets with A and B; **confidence** is the share of baskets with A that also have B; **lift** is how many times more often A and B come together than if they were independent (1 = chance). The **size-adjusted lift** compares the baskets with A only with baskets that have the same number of other items, so a big shop does not count as a relationship. A rule **held** if, three months later, it was still above chance with 95% confidence. **Validation** (July–September) is where the measure and the minimum support were chosen; **test** (October–December, never used for any choice) measures the results shown here.
+**Words used here:** this is a **market basket analysis** with **association rules**. A **basket** is one trip to the store (or one Instacart order), seen as the set of product **categories** in it (beer, diapers, cat food...). A **rule** "A → B" says that baskets with A tend to have B. **Support** is the share of baskets with A and B; **confidence** is the share of baskets with A that also have B; **lift** is how many times more often A and B come together than if they were independent (1 = chance). The **size-adjusted lift** compares the baskets with A only with baskets that have the same number of other items, so a big shop does not count as a relationship. A rule **held** if, three months later, it was still above chance with 95% confidence. **Validation** (July–September) is where the measure and the minimum support were chosen; **test** (October–December, never used for any choice) measures the results shown here.
 
 ## How it works
 
@@ -37,9 +37,9 @@ flowchart LR
 
 1. **Fetch.** The Complete Journey (2,469 households, one year of a US grocery chain, with time of purchase and household data) and a sample of Instacart (282,000 orders), about 170 MB.
 2. **Baskets.** Each trip becomes a set of categories (297 in The Complete Journey, 132 Instacart aisles). Coupons, fuel and bottle deposits are left out. Each basket gets a period: January–June to find the rules, July–September for validation, October–December for test. Instacart has no dates, so the rules come from past orders and are checked on each user's last order, half for validation and half for test.
-3. **The legend.** Count the baskets with diapers, with beer and with both, and compare with chance, over the whole year, at 5–7 pm and by household type. The intervals come from resampling whole households, because a family buys the same things week after week.
-4. **Find the rules.** Apriori, FP-Growth and Eclat find every set of up to 3 categories present in at least 0.1% of the January–June baskets (116,221 sets), and every set becomes rules "A → B" with all the usual measures, plus the size-adjusted lift.
-5. **Check them later.** Each measure ranks the rules; the share of its top 50 that still held is measured on validation, to choose, and then once on test.
+3. **The legend.** Count the baskets with diapers, with beer and with both, and compare with chance, over the whole year, at 5–7 pm and by household type. The intervals come from a **cluster bootstrap by household**, which resamples whole households, because a family buys the same things week after week.
+4. **Find the rules.** **Apriori**, **FP-Growth** and **Eclat** find every itemset of up to 3 categories present in at least 0.1% of the January–June baskets (116,221 frequent itemsets), and every itemset becomes association rules "A → B" with the usual measures (support, confidence, lift, leverage, conviction and Zhang), plus the size-adjusted lift.
+5. **Temporal holdout.** Each measure ranks the rules; the share of its top 50 that still held is measured on validation, to choose, and then once on test, against a random baseline.
 
 ## The legend
 
@@ -203,18 +203,19 @@ Its interval treats baskets as independent, so it is narrower than the household
 
 Each script is one step and reads only what the step before it wrote.
 
-| Script | What it does | Writes |
-|---|---|---|
-| [`01_fetch.py`](scripts/01_fetch.py) | Downloads both datasets at fixed revisions. From Instacart's 578 MB file of past orders it reads only the first 25 MB, a random sample of orders. | `data/raw/` |
-| [`02_prepare.py`](scripts/02_prepare.py) | Turns purchases into baskets of categories (The Complete Journey) or aisles (Instacart). Drops fuel, coupons and bottle deposits. Gives each basket its period (mine, validation, test), hour, size and household details. | `data/output/*_items.parquet`, `*_baskets.parquet` |
-| [`03_legend.py`](scripts/03_legend.py) | Tests the legend: beer and diaper baskets against chance, overall and by slice (5–7 pm, homes with kids). Ranks the real partners of each item. Measures the pair at household level, and takes its intervals by resampling households. | `data/output/legend.json` |
-| [`04_mine.py`](scripts/04_mine.py) | Finds the item sets bought together in the mine period with Apriori, FP-Growth and Eclat. Checks that all three agree and times them. Turns the sets into rules with every measure, the size-adjusted lift included. | `data/output/rules_*.parquet`, `mining.json` |
-| [`05_holdout.py`](scripts/05_holdout.py) | Checks the rules later: ranks the top 50 by each measure and counts how many held. Chooses the measure and minimum support on validation, then measures once on test against a random baseline. Also checks rare pairs with no minimum support. | `data/output/holdout.json`, `rules_*_checked.parquet` |
-| [`06_figures.py`](scripts/06_figures.py) | Draws the images of this README from the JSON files above. Writes the video material: the product network with fixed positions and every number the video shows. | `docs/media/*.png`, `data/output/video/` |
-| [`common.py`](scripts/common.py) | Shared code: paths, the beer and diaper item names, the `Baskets` class (basket × item matrix, size-adjusted lift of a rule) and the exact Poisson interval. | — |
-| [`basketlore.py`](scripts/basketlore.py) | The tool for your own CSV: `partners`, `pair` and `top` (see above). | prints to the screen |
+| Script | What it does | Algorithms and techniques | Writes |
+|---|---|---|---|
+| [`01_fetch.py`](scripts/01_fetch.py) | Downloads both datasets at fixed revisions. From Instacart's 578 MB file of past orders it downloads only the first 25 MB, a random sample of orders. | HTTP Range request | `data/raw/` |
+| [`02_prepare.py`](scripts/02_prepare.py) | Builds the baskets: each purchase becomes a set of categories (The Complete Journey) or aisles (Instacart), without fuel, coupons and bottle deposits. Gives each basket its period (mine, validation, test), hour, size and household demographics. | Temporal split (CJ), split by customer with a fixed seed (Instacart) | `data/output/*_items.parquet`, `*_baskets.parquet` |
+| [`03_legend.py`](scripts/03_legend.py) | Tests the legend overall and by slice (5–7 pm, homes with kids). Ranks the real partners of diapers and of beer and measures the pair at household level. | Lift, size-adjusted lift, cluster bootstrap by household (2,000 resamples) | `data/output/legend.json` |
+| [`04_mine.py`](scripts/04_mine.py) | Finds the frequent itemsets of the mine period, checks that the three algorithms return the same itemsets, times each one and builds the association rules. | **Apriori** and **FP-Growth** (mlxtend), **Eclat** (bitsets, written here), `association_rules`; support, confidence, lift, leverage, conviction, Zhang and size-adjusted lift | `data/output/rules_*.parquet`, `mining.json` |
+| [`05_holdout.py`](scripts/05_holdout.py) | Ranks the rules by each measure and counts how many of the top 50 held. Chooses the measure and minimum support on validation and measures once on test. Also checks rare pairs with no minimum support. | Temporal holdout, exact Poisson interval of the size-adjusted lift, random baseline | `data/output/holdout.json`, `rules_*_checked.parquet` |
+| [`06_figures.py`](scripts/06_figures.py) | Draws the images of this README and the video material: the product network with fixed positions and every number the video shows. | matplotlib, networkx | `docs/media/*.png`, `data/output/video/` |
+| [`common.py`](scripts/common.py) | Shared code: paths, the beer and diaper item names in each dataset, the `Baskets` class and the Poisson interval. | One-hot basket × item matrix, expected count by basket size (size-adjusted lift), exact Poisson interval | — |
+| [`basketlore.py`](scripts/basketlore.py) | The tool for your own CSV: `partners`, `pair` and `top` (see above). | Size-adjusted lift, Poisson interval | prints to the screen |
 
 `data/` is not in git: running the steps rebuilds it.
+
 ## Limitations
 
 - **Categories, not products.** "Beer" is the beer category, "diapers" the diapers category. A brand-level legend could behave differently.
