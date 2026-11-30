@@ -201,14 +201,20 @@ Its interval treats baskets as independent, so it is narrower than the household
 
 ## Repository layout
 
-```
-scripts/
-  01_fetch.py … 06_figures.py   the study, one step each, parameters at the top
-  common.py                     baskets, size-adjusted lift, intervals (shared)
-  basketlore.py                 use it on your own baskets
-docs/media/                     the images in this README
-```
+Each script is one step and reads only what the step before it wrote.
 
+| Script | What it does | Writes |
+|---|---|---|
+| [`01_fetch.py`](scripts/01_fetch.py) | Downloads both datasets at fixed revisions. From Instacart's 578 MB file of past orders it reads only the first 25 MB, a random sample of orders. | `data/raw/` |
+| [`02_prepare.py`](scripts/02_prepare.py) | Turns purchases into baskets of categories (The Complete Journey) or aisles (Instacart). Drops fuel, coupons and bottle deposits. Gives each basket its period (mine, validation, test), hour, size and household details. | `data/output/*_items.parquet`, `*_baskets.parquet` |
+| [`03_legend.py`](scripts/03_legend.py) | Tests the legend: beer and diaper baskets against chance, overall and by slice (5–7 pm, homes with kids). Ranks the real partners of each item. Measures the pair at household level, and takes its intervals by resampling households. | `data/output/legend.json` |
+| [`04_mine.py`](scripts/04_mine.py) | Finds the item sets bought together in the mine period with Apriori, FP-Growth and Eclat. Checks that all three agree and times them. Turns the sets into rules with every measure, the size-adjusted lift included. | `data/output/rules_*.parquet`, `mining.json` |
+| [`05_holdout.py`](scripts/05_holdout.py) | Checks the rules later: ranks the top 50 by each measure and counts how many held. Chooses the measure and minimum support on validation, then measures once on test against a random baseline. Also checks rare pairs with no minimum support. | `data/output/holdout.json`, `rules_*_checked.parquet` |
+| [`06_figures.py`](scripts/06_figures.py) | Draws the images of this README from the JSON files above. Writes the video material: the product network with fixed positions and every number the video shows. | `docs/media/*.png`, `data/output/video/` |
+| [`common.py`](scripts/common.py) | Shared code: paths, the beer and diaper item names, the `Baskets` class (basket × item matrix, size-adjusted lift of a rule) and the exact Poisson interval. | — |
+| [`basketlore.py`](scripts/basketlore.py) | The tool for your own CSV: `partners`, `pair` and `top` (see above). | prints to the screen |
+
+`data/` is not in git: running the steps rebuilds it.
 ## Limitations
 
 - **Categories, not products.** "Beer" is the beer category, "diapers" the diapers category. A brand-level legend could behave differently.

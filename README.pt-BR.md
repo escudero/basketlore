@@ -201,14 +201,20 @@ O intervalo dele trata as cestas como independentes, então é mais estreito que
 
 ## Organização do repositório
 
-```
-scripts/
-  01_fetch.py … 06_figures.py   o estudo, uma etapa por script, parâmetros no topo
-  common.py                     cestas, lift corrigido, intervalos (compartilhado)
-  basketlore.py                 para usar nas suas cestas
-docs/media/                     as imagens deste README
-```
+Cada script faz uma etapa e só lê o que a etapa anterior gravou.
 
+| Script | O que faz | Grava |
+|---|---|---|
+| [`01_fetch.py`](scripts/01_fetch.py) | Baixa os dois datasets em revisões fixas. Do arquivo de 578 MB de pedidos antigos do Instacart lê só os primeiros 25 MB, uma amostra aleatória de pedidos. | `data/raw/` |
+| [`02_prepare.py`](scripts/02_prepare.py) | Transforma as compras em cestas de categorias (The Complete Journey) ou corredores (Instacart). Tira combustível, cupons e depósito de garrafa. Dá a cada cesta o período (mineração, validação, teste), o horário, o tamanho e os dados da casa. | `data/output/*_items.parquet`, `*_baskets.parquet` |
+| [`03_legend.py`](scripts/03_legend.py) | Testa a lenda: as cestas com cerveja e fralda contra o acaso, no geral e por recorte (17h–19h, casas com crianças). Ordena os parceiros reais de cada item. Mede o par no nível da casa e tira os intervalos sorteando casas inteiras. | `data/output/legend.json` |
+| [`04_mine.py`](scripts/04_mine.py) | Acha os conjuntos comprados juntos no período de mineração com Apriori, FP-Growth e Eclat. Confere que os três concordam e mede o tempo de cada um. Transforma os conjuntos em regras com todas as medidas, inclusive o lift corrigido. | `data/output/rules_*.parquet`, `mining.json` |
+| [`05_holdout.py`](scripts/05_holdout.py) | Confere as regras depois: ordena as 50 primeiras por cada medida e conta quantas se repetiram. Escolhe a medida e o suporte mínimo na validação, depois mede uma vez no teste, contra um sorteio. Também confere pares raros sem suporte mínimo. | `data/output/holdout.json`, `rules_*_checked.parquet` |
+| [`06_figures.py`](scripts/06_figures.py) | Desenha as imagens deste README a partir dos JSON acima. Grava o material do vídeo: a rede de produtos com posições fixas e todos os números que o vídeo mostra. | `docs/media/*.png`, `data/output/video/` |
+| [`common.py`](scripts/common.py) | Código compartilhado: caminhos, os nomes de cerveja e fralda em cada dataset, a classe `Baskets` (matriz cesta × item, lift corrigido de uma regra) e o intervalo exato de Poisson. | — |
+| [`basketlore.py`](scripts/basketlore.py) | A ferramenta para o seu CSV: `partners`, `pair` e `top` (veja acima). | imprime na tela |
+
+A pasta `data/` fica fora do git: rodar as etapas recria tudo.
 ## Limitações
 
 - **Categorias, não produtos.** "Cerveja" é a categoria cerveja, "fralda" a categoria fralda. Uma lenda no nível da marca pode se comportar diferente.
