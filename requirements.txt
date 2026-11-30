@@ -1,0 +1,9 @@
+pandas==3.1.1
+numpy==2.5.5
+scipy==1.18.1
+mlxtend==0.25.0
+pyreadr==0.5.9
+pyarrow==26.0.1
+requests==2.34.2
+matplotlib==3.11.2
+networkx==3.7
