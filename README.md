@@ -15,8 +15,8 @@ Every data course tells this story: a store found that people who buy diapers al
 
 **The question.** The legend says a retailer saw beer and diapers in the same baskets between 5 and 7 pm. Does that happen in real data? And what do people really buy together?
 
-- ❌ **I did not find the legend.** In The Complete Journey, 144 baskets had both. Chance would give **177**, so the pair is **0.81×** chance (95% interval: 0.63 to 1.01). Instacart: 13 against 19. Not at 5–7 pm either (22 against 23), nor in homes with kids (48 against 54).
-- ✅ **The same homes buy both, just on different trips.** Over the year, 66% of the homes that buy diapers also buy beer, against 49% of the other homes.
+- ❌ **I did not find the legend.** In The Complete Journey, 144 baskets had both. Chance would give **177**, so the pair is **0.81×** chance (95% interval: 0.63 to 1.01). Instacart: 13 against 19. Not at 5–7 pm either (22 against 23), nor in households with kids (48 against 54).
+- ✅ **The same households buy both, just on different trips.** Over the year, 66% of the households that buy diapers also buy beer, against 49% of the other households.
 - ✅ **Diapers go with other baby items:** baby wipes 10×, infant care 9×, formula and baby food 7×. Beer goes with wine, liquor and cigars.
 - ✅ **Lift finds rules that last.** All of the top 50 rules by lift from January–June held in October–December, still 5.7× above chance. Same in Instacart. A random rule holds 24% of the time.
 - ❌ **Confidence does not.** Only **16%** of its top 50 held.
@@ -58,23 +58,23 @@ flowchart LR
 
 ## The legend
 
-| Slice | Baskets | With diapers | With both | Chance (same size) | Size-adjusted lift [95%] | Plain lift [95%] |
+| Segment | Baskets | With diapers | With both | Expected (same size) | Size-adjusted lift [95%] | Plain lift [95%] |
 |---|---|---|---|---|---|---|
 | Complete Journey, all | 141,079 | 2,618 | **144** | **177** | **0.81** [0.63–1.01] | 0.90 [0.69–1.13] |
 | 5–7 pm | 19,218 | 323 | 22 | 23 | 0.94 [0.57–1.36] | 1.16 [0.69–1.73] |
-| homes with kids | 26,174 | 763 | 48 | 54 | 0.89 [0.54–1.35] | 1.25 [0.76–1.86] |
-| homes with kids, 5–7 pm | 3,840 | 128 | 13 | 11 | 1.20 [0.56–1.90] | 1.72 [0.79–2.94] |
-| homes without kids | 46,719 | 677 | 44 | 50 | 0.88 [0.55–1.25] | 1.00 [0.59–1.49] |
+| households with kids | 26,174 | 763 | 48 | 54 | 0.89 [0.54–1.35] | 1.25 [0.76–1.86] |
+| households with kids, 5–7 pm | 3,840 | 128 | 13 | 11 | 1.20 [0.56–1.90] | 1.72 [0.79–2.94] |
+| households without kids | 46,719 | 677 | 44 | 50 | 0.88 [0.55–1.25] | 1.00 [0.59–1.49] |
 | Instacart, all | 281,732 | 2,030 | 13 | 19 | 0.70 [0.36–1.09] | 0.73 [0.38–1.13] |
 | Instacart, 5–7 pm | 34,925 | 248 | 0 | 3 | 0 | 0 |
 
 <p align="center"><img src="docs/media/legend.png" width="760" alt="Dot plot: size-adjusted lift of beer and diapers with 95% intervals, all near or below 1"></p>
 
-- **No slice shows the pair.** Every interval includes 1 or is below it. The closest is "homes with kids, 5–7 pm": 13 baskets against 11 expected, too few to conclude anything.
-- **Plain lift is misleading for homes with kids** (1.25). Their baskets are bigger, and bigger baskets are more likely to contain both items. Against baskets of the same size, the lift drops to 0.89.
-- **The pair exists, but in the household.** Of the 480 homes that bought diapers, 317 (66%) also bought beer at some point in the year, against 49% of the others: lift 1.26 [1.18–1.33]. Someone looking at loyalty-card data sees the pair. Someone looking only at baskets does not.
+- **No segment shows the pair.** Every interval includes 1 or is below it. The closest is "households with kids, 5–7 pm": 13 baskets against 11 expected, too few to conclude anything.
+- **Plain lift is misleading for households with kids** (1.25). Their baskets are bigger, and bigger baskets are more likely to contain both items. Against baskets of the same size, the lift drops to 0.89.
+- **The pair exists at the household level.** Of the 480 households that bought diapers, 317 (66%) also bought beer at some point in the year, against 49% of the others: lift 1.26 [1.18–1.33]. Someone looking at loyalty-card data sees the pair. Someone looking only at baskets does not.
 - **Where the story came from.** In 1992, Thomas Blischok's team at Teradata analyzed about 25 Osco Drug stores and found beer and diapers sold together between 5 and 7 pm. Osco never moved the products closer ([Power, *DSS News*, 2002](http://dssresources.com/faq/article.php?id=41)). The "young fathers" and the shelf change were added in later retellings.
-- Only 801 of the 2,469 households have demographic data, so the "kids" rows come from 288 homes.
+- Only 801 of the 2,469 households have demographic data, so the "kids" rows come from 288 households.
 
 ## What really goes together
 
@@ -159,9 +159,9 @@ I used no pretrained model and no GPU: everything runs on a laptop CPU.
 | At 0.5% minimum support every lift ranking held 100%, so the rare-item problem I expected did not appear | Lowered the support to 0.1% and added a pairs-only test with no minimum: below ~10 baskets, only 42–60% held |
 | On validation many options tied at 100%. My first tie-break (highest support) chose 2%, which hides the confidence problem. I switched to lowest support after I had already seen both result tables | Lift is chosen either way. `holdout.json` has the test results for every support |
 | Beer + diapers is too rare to appear in the mined rules (under 0.1% of baskets) | Gave the legend its own step, over the whole year, with exact counts |
-| The Poisson interval assumes baskets are independent, but the same families shop every week | Used a bootstrap by household for the legend's intervals (2,000 resamples) |
+| The Poisson interval assumes baskets are independent, but the same households shop every week | Used a bootstrap by household for the legend's intervals (2,000 resamples) |
 | A first run used product types and got lift 1.01. With categories, "beer" includes 20 non-alcoholic products and the lift is 0.90 | Used categories for every item, so beer and diapers are treated like everything else |
-| Only 801 of 2,469 households have demographic data | The "kids" rows rest on 288 homes, and I say so above |
+| Only 801 of 2,469 households have demographic data | The "kids" rows rest on 288 households, and I say so above |
 | In Instacart, beer is in under 1% of orders and comes with wine and spirits from separate stores | Left it as is. Instacart is the replication; The Complete Journey is the main dataset |
 
 ## The data
@@ -214,7 +214,7 @@ Each script is one step and reads only what the previous steps wrote.
 |---|---|---|---|
 | [`01_fetch.py`](scripts/01_fetch.py) | Downloads both datasets at fixed revisions. From Instacart's 578 MB file of past orders, downloads only the first 25 MB (a random sample of orders). | HTTP Range request | `data/raw/` |
 | [`02_prepare.py`](scripts/02_prepare.py) | Builds the baskets: each purchase becomes a set of categories (The Complete Journey) or aisles (Instacart), without fuel, coupons and bottle deposits. Adds each basket's period (mine, validation, test), hour, size and household demographics. | Temporal split (The Complete Journey), split by customer with a fixed seed (Instacart) | `data/output/*_items.parquet`, `*_baskets.parquet` |
-| [`03_legend.py`](scripts/03_legend.py) | Tests the legend overall and by slice (5–7 pm, homes with kids). Ranks the real partners of diapers and of beer, and measures the pair at household level. | Lift, size-adjusted lift, cluster bootstrap by household (2,000 resamples) | `data/output/legend.json` |
+| [`03_legend.py`](scripts/03_legend.py) | Tests the legend overall and by segment (5–7 pm, households with kids). Ranks the real partners of diapers and of beer, and measures the pair at household level. | Lift, size-adjusted lift, cluster bootstrap by household (2,000 resamples) | `data/output/legend.json` |
 | [`04_mine.py`](scripts/04_mine.py) | Finds the frequent itemsets in the mine period, checks that the three algorithms agree, times each one, and builds the association rules. | **Apriori** and **FP-Growth** (mlxtend), **Eclat** (bitsets, written here), `association_rules`; support, confidence, lift, leverage, conviction, Zhang, size-adjusted lift | `data/output/rules_*.parquet`, `mining.json` |
 | [`05_holdout.py`](scripts/05_holdout.py) | Ranks the rules by each measure and counts how many of the top 50 held. Chooses measure and minimum support on validation, then measures once on test. Also tests rare pairs with no minimum support. | Temporal holdout, exact Poisson interval of the size-adjusted lift, random baseline | `data/output/holdout.json`, `rules_*_checked.parquet` |
 | [`06_figures.py`](scripts/06_figures.py) | Draws the README images and the video material: the product network with fixed positions, and every number shown in the video. | matplotlib, networkx | `docs/media/*.png`, `data/output/video/` |
@@ -228,7 +228,7 @@ Each script is one step and reads only what the previous steps wrote.
 - **Categories, not products.** "Beer" is the whole beer category and "diapers" the whole diaper category. Specific brands could give a different result.
 - **Two recent US datasets:** a grocery chain in 2017 and a delivery app. The original story was a drugstore in 1992, where quick trips for diapers are a larger share of visits.
 - **I can't tell who shopped.** Neither dataset says who made the purchase, so I can't test the "young fathers" part.
-- **Small slices.** The evening and "kids" slices have 13 to 48 baskets with both items, so their intervals are wide.
+- **Small segments.** The evening and "kids" segments have 13 to 48 baskets with both items, so their intervals are wide.
 - **"Held" is a statistical test:** above chance with 95% confidence. A weak but real rule can fail it in a quarter with few baskets.
 - **Instacart is a sample:** the first 25 MB of past orders plus each customer's last order, with no dates.
 
